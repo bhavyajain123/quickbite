@@ -1,8 +1,76 @@
-const BASE = `${import.meta.env.VITE_API_URL || ""}/api`;
+import { auth } from "./firebase";
+
+// VITE_API_URL works with or without a trailing "/" or "/api".
+export const BASE = `${(import.meta.env.VITE_API_URL || "")
+  .trim()
+  .replace(/\/+$/, "")
+  .replace(/\/api$/, "")}/api`;
 
 export const getToken = () => localStorage.getItem("token");
 export const setToken = (token) => localStorage.setItem("token", token);
 export const clearToken = () => localStorage.removeItem("token");
+
+const LOGIN_REQUIRED = /^\/(profile|my-orders|checkout|admin)(\/|$)/;
+
+let renewal = null;
+
+// The QuickBite token expires, but the Firebase session behind it lasts.
+// Exchange it for a new token so the user is not logged out.
+function renewToken() {
+  renewal ??= (async () => {
+    await auth.authStateReady();
+    if (!auth.currentUser) return null;
+
+    const response = await fetch(`${BASE}/auth/firebase`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idToken: await auth.currentUser.getIdToken() }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.token) return null;
+
+    setToken(data.token);
+    return data.token;
+  })()
+    .catch(() => null)
+    .finally(() => {
+      renewal = null;
+    });
+
+  return renewal;
+}
+
+// When the backend rejects a saved token, renew it once. If that fails, drop
+// the dead session so the same token is not sent again on every request.
+async function apiFetch(input, options = {}) {
+  const sentToken = getToken();
+  const response = await fetch(input, options);
+
+  if (
+    response.status === 401 &&
+    sentToken &&
+    sentToken === getToken() &&
+    !input.startsWith(`${BASE}/auth/`)
+  ) {
+    const token = await renewToken();
+    if (token) {
+      return fetch(input, {
+        ...options,
+        headers: { ...options.headers, Authorization: `Bearer ${token}` },
+      });
+    }
+
+    clearToken();
+    localStorage.removeItem("quickbite-demo-session");
+    sessionStorage.removeItem("quickbite-demo-session");
+
+    if (LOGIN_REQUIRED.test(window.location.pathname)) {
+      window.location.replace("/login");
+    }
+  }
+
+  return response;
+}
 
 const FALLBACK_IMG =
   "https://placehold.co/600x400/f3f4f6/9ca3af?text=QuickBite";
@@ -10,7 +78,7 @@ const FALLBACK_IMG =
 async function request(path, options = {}) {
   const token = getToken();
 
-  const response = await fetch(`${BASE}${path}`, {
+  const response = await apiFetch(`${BASE}${path}`, {
     ...options,
     headers: {
       "Content-Type": "application/json",
@@ -218,7 +286,7 @@ export const updateDeliveryPartner = (id, { name, phone }) =>
     body: JSON.stringify({ name, phone }),
   });
 export async function createPayment(orderId, method) {
-  const response = await fetch(`${BASE}/payments`, {
+  const response = await apiFetch(`${BASE}/payments`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -237,7 +305,7 @@ export async function createPayment(orderId, method) {
 }
 
 export async function confirmDummyUpi(paymentId) {
-  const response = await fetch(
+  const response = await apiFetch(
     `${BASE}/payments/${paymentId}/dummy-confirm`,
     {
       method: "POST",
@@ -257,7 +325,7 @@ export async function confirmDummyUpi(paymentId) {
 }
 
 export async function getPaymentByOrder(orderId) {
-  const response = await fetch(
+  const response = await apiFetch(
     `${BASE}/payments/order/${orderId}`,
     {
       headers: {
@@ -276,7 +344,7 @@ export async function getPaymentByOrder(orderId) {
 }
 
 export async function getNotifications() {
-  const response = await fetch(`${BASE}/notifications`, {
+  const response = await apiFetch(`${BASE}/notifications`, {
     headers: {
       Authorization: `Bearer ${getToken()}`,
     },
@@ -292,7 +360,7 @@ export async function getNotifications() {
 }
 
 export async function markNotificationRead(notificationId) {
-  const response = await fetch(
+  const response = await apiFetch(
     `${BASE}/notifications/${notificationId}/read`,
     {
       method: "PATCH",
@@ -312,7 +380,7 @@ export async function markNotificationRead(notificationId) {
 }
 
 export async function markAllNotificationsRead() {
-  const response = await fetch(`${BASE}/notifications/read-all`, {
+  const response = await apiFetch(`${BASE}/notifications/read-all`, {
     method: "PATCH",
     headers: {
       Authorization: `Bearer ${getToken()}`,
@@ -329,7 +397,7 @@ export async function markAllNotificationsRead() {
 }
 
 export async function deleteNotification(notificationId) {
-  const response = await fetch(
+  const response = await apiFetch(
     `${BASE}/notifications/${notificationId}`,
     {
       method: "DELETE",

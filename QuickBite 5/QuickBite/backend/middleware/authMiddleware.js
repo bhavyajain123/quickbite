@@ -27,6 +27,16 @@ async function protect(req,res,next){
       error.message
     );
 
+    const badToken = ["TokenExpiredError", "NotBeforeError"].includes(error.name) ||
+      (error.name === "JsonWebTokenError" && Boolean(process.env.JWT_SECRET));
+
+    if (!badToken) {
+      // Missing JWT_SECRET, database down, etc. The user's token is not at fault.
+      return res.status(500).json({
+        message: "Server authentication error. Please try again later.",
+      });
+    }
+
     return res.status(401).json({
       message: "Invalid or expired token",
     });
