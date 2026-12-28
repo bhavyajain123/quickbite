@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
-import { login,firebaseLogin, setToken } from "../api";
+import { firebaseLogin } from "../api";
 import{auth} from "../firebase";
 import { signInWithEmailAndPassword } from "firebase/auth";
 
@@ -26,59 +26,10 @@ export default function Login() {
   }
 
  
-async function handleSubmit(event) {
-  event.preventDefault();
-  setError("");
-
-  if (!form.email.trim() || !form.password) {
-    setError("Please enter your email and password.");
-    return;
-  }
-
-  try {
-    const data = await login({
-      
-      email: form.email.trim(),
-      password: form.password,
-    });
-     console.log("LOGIN USER DATA:", data.user);
-     alert(JSON.stringify(data.user));
-   
-
-  
-if (!data.token) {
-  throw new Error("Login response mein token nahi mila.");
-}
-
-setToken(data.token);
-
-console.log("LOGIN USER DATA:", data.user);
-
-const storage = rememberMe ? localStorage : sessionStorage;
-
-storage.setItem(
-  "quickbite-demo-session",
-  JSON.stringify({
-    name: data.user?.name || data.user?.fullName || "",
-    email: data.user?.email || form.email.trim().toLowerCase(),
-    role: data.user?.role || "customer",
-    loggedIn: true,
-  })
-);
-setUserName?.(data.user?.name || data.user?.fullName || "");
-
-
-
-
-    window.location.href = "/";
-  } catch (err) {
-    setError(err.message || "Login failed. Please try again.");
-  }
-}
 async function handleSubmit(event){
   event.preventDefault();
   setError("");
-  if(!form.email.trim() |form.password){
+  if(!form.email.trim() || !form.password){
     setError("please enter your email and password");
     return;
   }

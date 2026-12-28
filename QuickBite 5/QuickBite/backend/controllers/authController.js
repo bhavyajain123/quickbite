@@ -180,6 +180,19 @@ const decoded = await getAuth(adminApp).verifyIdToken(idToken);
 
 } catch (error) {
     console.error("Firebase login error:", error.code, error.message);
+    // Only errors about the ID token itself mean "sign in again".
+    const badToken = [
+        "auth/id-token-expired",
+        "auth/id-token-revoked",
+        "auth/argument-error",
+        "auth/invalid-id-token",
+    ].includes(error.code);
+
+    if (!badToken) {
+        return res.status(500).json({
+            message: "Login server is not configured correctly. Check the backend logs.",
+        });
+    }
     return res.status(401).json({
         message: "Firebase authentication failed. Please sign in again.",
     });
