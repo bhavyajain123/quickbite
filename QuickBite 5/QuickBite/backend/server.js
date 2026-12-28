@@ -28,7 +28,7 @@ const { registerEventHandlers, unregisterEventHandlers } = require("./events/eve
 
 const app = express();
 
-const allowedOrigins = (process.env.CLIENT_URL || "")
+const allowedOrigins = `${process.env.CLIENT_URL || ""},http://localhost:5173,https://frontend-omega-eight-xfklkp2xkr.vercel.app`
     .split(",")
     .map((o) => o.trim().replace(/\/$/, ""))
     .filter(Boolean);
@@ -39,7 +39,7 @@ const vercelDeployment = /^https:\/\/[a-z0-9-]+-bhavy1907-7852s-projects\.vercel
 app.use(cors({
     origin: (origin, callback) => {
        
-        if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin) || vercelDeployment.test(origin)) {
+        if (!origin || allowedOrigins.includes(origin) || vercelDeployment.test(origin)) {
             return callback(null, true);
         }
         return callback(new Error("Not allowed by CORS"));
