@@ -14,7 +14,7 @@ function classifyFood(food){
        if (/\b(chicken|mutton|fish|prawn|seafood|keema|egg)\b/.test(text)) {
     return "non-veg";
   }
-  if (/\b(paneer|tofu|vegetarian|vegan|dal|aloo|gobi|veg)\b/.test(text)) {
+  if (/\b(paneer|tofu|vegetarian|vegan|dal|aloo|gobi|veg|salad|fruit|rajma|chole|chana|idli|dosa|fries|lassi|juice|coffee|tea|margherita|mushroom)\b/.test(text)) {
     return "veg";
   }
   return "unknown";
@@ -81,12 +81,16 @@ const sides =foods.filter((food)=>
     /\b(drink|beverage|juice|shake|lassi|water|soda|cola)\b/i
       .test(`${food.name || ""} ${food.category || ""}`)
 );
+const drinks = sides.filter((food)=>
+    /\b(drink|beverage|juice|shake|lassi|water|soda|cola)\b/i
+      .test(`${food.name || ""} ${food.category || ""}`)
+);
 const combos=[];
 for(const main of mains){
     for(const side of sides){
         if(side._id.equals(main._id)) continue;
         const total = Number(main.price)+ Number(side.price);
-        if(budget!==null && total>Number(budget))continue;
+        if(budget!=null && total>Number(budget))continue;
 
         combos.push({items:[main,side],total});
         for(const drink of drinks){

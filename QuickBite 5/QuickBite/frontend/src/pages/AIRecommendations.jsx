@@ -398,6 +398,7 @@ async function generateRecommendations(event) {
         selectedPreferences.diet === "all"
           ? null
           : selectedPreferences.diet === "veg",
+      spice: selectedPreferences.spice,
       favoriteCategories: [],
       previousOrders: [],
       limit: 6,
@@ -436,7 +437,7 @@ async function generateRecommendations(event) {
       setAiFoods(normalizedFoods);
     } else {
       setAiError(
-        "Backend returned no recommendations. Showing local recommendations instead."
+        "No dish on the menu matches all your choices yet. Showing the closest picks."
       );
     }
   } catch (error) {
@@ -780,9 +781,11 @@ async function generateRecommendations(event) {
                     <div style={styles.foodFooter}>
                       <div>
                         <strong style={styles.price}>₹{food.price}</strong>
-                        <p style={styles.calories}>
-                          Approx. {food.calories} kcal
-                        </p>
+                        {food.calories > 0 && (
+                          <p style={styles.calories}>
+                            Approx. {food.calories} kcal
+                          </p>
+                        )}
                       </div>
 
                       <button
