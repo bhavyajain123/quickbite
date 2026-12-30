@@ -4,7 +4,7 @@ import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { firebaseLogin } from "../api";
 import{auth} from "../firebase";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
 
 export default function Login() {
   const [form, setForm] = useState({
@@ -26,6 +26,26 @@ export default function Login() {
   }
 
  
+async function handleForgotPassword() {
+  const email = form.email.trim();
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    setError("Enter your email address first, then press Forgot password.");
+    return;
+  }
+
+  try {
+    await sendPasswordResetEmail(auth, email);
+  } catch (err) {
+    // Do not reveal whether an account exists.
+    if (err.code !== "auth/user-not-found") {
+      setError(err.message || "Could not send the reset email. Please try again.");
+      return;
+    }
+  }
+  setError("If this email has an account, a password reset link has been sent. Check Inbox and Spam.");
+}
+
 async function handleSubmit(event){
   event.preventDefault();
   setError("");
@@ -65,8 +85,8 @@ storage.setItem(
 }catch(err){
   setError(
     err.code==="auth/invalid-credential"
-    ?"Emial or pass is invorrect"
-    :err.message|| "login failed.please try again"
+    ?"Email or password is incorrect."
+    :err.message|| "Login failed. Please try again."
   );
 }
 }
@@ -173,9 +193,7 @@ storage.setItem(
                 <button
                   type="button"
                   style={styles.textButton}
-                  onClick={() => {
-                    window.location.href = "/forgot-password";
-                  }}
+                  onClick={handleForgotPassword}
                 >
                   Forgot password?
                 </button>

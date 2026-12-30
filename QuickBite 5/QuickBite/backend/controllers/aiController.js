@@ -3,6 +3,34 @@ const{recommendFoods}= require("../services/recommendationService");
 const {
   analyzeMultipleReviews,
 } = require("../services/reviewAnalysisService");
+const { cravingPicks, budgetCombo, groupPicks } = require("../services/foodPicksService");
+
+const sendPicksError = (res, error) => {
+  if (!error.status) console.error("Food picks failed:", error);
+  return res.status(error.status || 500).json({
+    success: false,
+    message: error.status ? error.message : "Could not prepare food picks. Please try again.",
+  });
+};
+
+exports.cravings = async (req, res) => {
+  try {
+    const recommendations = await cravingPicks(req.body || {});
+    return res.status(200).json({ success: true, count: recommendations.length, recommendations });
+  } catch (error) {
+    return sendPicksError(res, error);
+  }
+};
+
+exports.budgetOptimizer = async (req, res) => {
+  try {
+    const bestCombination = await budgetCombo(req.body || {});
+    return res.status(200).json({ success: true, bestCombination });
+  } catch (error) {
+    return sendPicksError(res, error);
+  }
+};
+
 exports.chat=async(req,res)=>{
     try{
         console.log("AI CHAT ROUTE HIT");
@@ -42,70 +70,12 @@ exports.recommend = async(req,res)=>{
 
 exports.groupOrder = async (req, res) => {
   try {
-    const {
-      budget,
-      members = [],
-      diet,
-      restaurantId,
-    } = req.body;
-
-    if (!Array.isArray(members) || members.length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: "Please add at least one group member.",
-      });
-    }
-
-    const totalBudget = Number(budget);
-
-    if (!Number.isFinite(totalBudget) || totalBudget <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: "Please enter a valid group budget.",
-      });
-    }
-
-    const foods = await recommendFoods({
-      budget: totalBudget,
-      diet,
-      restaurantId,
-      limit: 10,
-    });
-
-    if (!foods.length) {
-      return res.status(200).json({
-        success: true,
-        recommendations: [],
-        message: "No matching foods found. Try increasing the budget.",
-      });
-    }
-
-    const recommendations = foods.map((food) => ({
-      id: String(food._id),
-      _id: String(food._id),
-      name: food.name,
-      price: Number(food.price),
-      category: food.category || "Popular",
-      image: food.image || "",
-      restaurant: food.restaurant,
-    }));
-
-    return res.status(200).json({
-      success: true,
-      recommendations,
-      totalBudget,
-      membersCount: members.length,
-    });
+    const result = await groupPicks(req.body || {});
+    return res.status(200).json({ success: true, ...result });
   } catch (error) {
-    console.error("Group order generation failed:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: error.message || "Could not generate group order.",
-    });
+    return sendPicksError(res, error);
   }
 };
-
 
 exports.reviewAnalysis = async (req, res) => {
   try {

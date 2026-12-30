@@ -69,7 +69,7 @@ async function handleResendVerification() {
 
     setError(
       err.code === "auth/invalid-credential"
-        ? "Email or password is incorrect."
+        ? "This email already has an account with a different password. Please use Sign in and choose Forgot password."
         : err.message || "Could not resend verification email."
     );
   }
@@ -128,12 +128,12 @@ async function handleResendVerification() {
       });
       await sendEmailVerification(credential.user);
       await signOut(auth);
-      setError("account crewdential! please verify email using link");
+      setError("Account created! Please verify your email using the link we sent, then sign in.");
      }catch(err){
       console.error("registeration error:", err);
       if(err.code==="auth/email-already-in-use"){
-        setError("this email already has ana account");
-      }else if(err.code=== "auth/weak pass"){
+        setError("This email already has an account. Please sign in, or use Forgot password on the sign in page.");
+      }else if(err.code=== "auth/weak-password"){
         setError("please choose strong pass");
       }else{
         setError(err.message ||"registeration falied.please try again");
